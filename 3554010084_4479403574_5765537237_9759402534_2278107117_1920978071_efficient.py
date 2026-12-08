@@ -81,21 +81,28 @@ def last_row(X, Y):
 
 # divide and conquer
 def efficient_align(X, Y):
-    m, n = len(X), len(Y)
+    return align_range(X, Y, 0, len(X), 0, len(Y))
+
+
+def align_range(X, Y, x_start, x_end, y_start, y_end):
+    """Recurse on half-open ranges so parent calls retain only the original strings."""
+    m, n = x_end - x_start, y_end - y_start
     if m == 0:
-        return n * DELTA, '_' * n, Y
+        return n * DELTA, '_' * n, Y[y_start:y_end]
     if n == 0:
-        return m * DELTA, X, '_' * m
+        return m * DELTA, X[x_start:x_end], '_' * m
     if m <= 1 or n <= 1 or m + n <= THRESHOLD:
-        return basic_align(X, Y)
+        return basic_align(X[x_start:x_end], Y[y_start:y_end])
 
-    mid = m // 2
-    left = last_row(X[:mid], Y)                       # X[:mid] vs Y[:j]
-    right = last_row(X[mid:][::-1], Y[::-1])          # X[mid:] vs Y[j:], reversed
-    k = min(range(n + 1), key=lambda j: left[j] + right[n - j])
+    mid = x_start + m // 2
+    left = last_row(X[x_start:mid], Y[y_start:y_end])
+    right = last_row(X[mid:x_end][::-1], Y[y_start:y_end][::-1])
+    split = y_start + min(range(n + 1), key=lambda j: left[j] + right[n - j])
+    # A child can inherit the entire Y range. Release both rows before descending.
+    del left, right
 
-    c1, a1, b1 = efficient_align(X[:mid], Y[:k])
-    c2, a2, b2 = efficient_align(X[mid:], Y[k:])
+    c1, a1, b1 = align_range(X, Y, x_start, mid, y_start, split)
+    c2, a2, b2 = align_range(X, Y, mid, x_end, split, y_end)
     return c1 + c2, a1 + a2, b1 + b2
 
 
